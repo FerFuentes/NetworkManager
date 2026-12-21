@@ -40,9 +40,10 @@ jobs:
           xcodebuild test -scheme NetworkManager -destination "id=$DEVICE" -resultBundlePath watch.xcresult \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -quiet \
             || { xcrun xcresulttool get test-results tests --path watch.xcresult --compact | python3 -c 'import json,sys
-          def walk(n):
-              if n.get("result")=="Failed" and n.get("nodeType")=="Failure Message": print(n.get("name"))
-              for c in n.get("children",[]): walk(c)
+          def walk(n, test=""):
+              if n.get("nodeType")=="Test Case": test=n.get("name","")
+              if n.get("nodeType")=="Failure Message": print(test + ": " + str(n.get("name")))
+              for c in n.get("children",[]): walk(c, test)
           [walk(n) for n in json.load(sys.stdin)["testNodes"]]'; exit 1; }
       - name: Build documentation
         run: swift package generate-documentation --target NetworkManager --warnings-as-errors

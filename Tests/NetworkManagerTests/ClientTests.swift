@@ -37,7 +37,7 @@ private func client(
 }
 
 struct ClientTests {
-    @Test func buildsTheRequestAndDecodesWithConfiguredStrategies() async throws {
+    @Test(.needsStubbedWritesOrErrors) func buildsTheRequestAndDecodesWithConfiguredStrategies() async throws {
         let host = StubURLProtocol.register { _, _ in
             (200, ["Content-Type": "application/json"], json(#"{"meal_name":"Oats","eaten_at":"2026-12-21T08:00:00Z"}"#))
         }
@@ -57,7 +57,7 @@ struct ClientTests {
         #expect(body.contains("eaten_at"))
     }
 
-    @Test func appendsQueryAndAcceptsAbsoluteURLs() async throws {
+    @Test(.needsStubbedWritesOrErrors) func appendsQueryAndAcceptsAbsoluteURLs() async throws {
         let host = StubURLProtocol.register { _, _ in (204, [:], Data()) }
         let api = client(host: host)
         _ = try await api.send(Endpoint<EmptyResponse>.get("/v1/foods", query: [URLQueryItem(name: "q", value: "rice & beans")]))
@@ -130,13 +130,13 @@ struct ClientTests {
         #expect(StubURLProtocol.requests(for: host).count == 3)
     }
 
-    @Test func doesNotRetryAPostOn5xx() async throws {
+    @Test(.needsStubbedWritesOrErrors) func doesNotRetryAPostOn5xx() async throws {
         let host = StubURLProtocol.register { _, _ in (503, [:], Data()) }
         _ = try? await client(host: host).send(Endpoint<EmptyResponse>.post("/v1/meals"))
         #expect(StubURLProtocol.requests(for: host).count == 1)
     }
 
-    @Test func retriesAPostMarkedIdempotent() async throws {
+    @Test(.needsStubbedWritesOrErrors) func retriesAPostMarkedIdempotent() async throws {
         let host = StubURLProtocol.register { _, count in count == 1 ? (502, [:], Data()) : (204, [:], Data()) }
         var endpoint = Endpoint<EmptyResponse>.post("/v1/meals")
         endpoint.isIdempotent = true
@@ -144,13 +144,13 @@ struct ClientTests {
         #expect(StubURLProtocol.requests(for: host).count == 2)
     }
 
-    @Test func honoursRetryAfterOn429EvenForPost() async throws {
+    @Test(.needsStubbedWritesOrErrors) func honoursRetryAfterOn429EvenForPost() async throws {
         let host = StubURLProtocol.register { _, count in count == 1 ? (429, ["Retry-After": "0"], Data()) : (204, [:], Data()) }
         _ = try await client(host: host).send(Endpoint<EmptyResponse>.post("/v1/meals"))
         #expect(StubURLProtocol.requests(for: host).count == 2)
     }
 
-    @Test func retriesTransportErrorsForGet() async throws {
+    @Test(.needsStubbedWritesOrErrors) func retriesTransportErrorsForGet() async throws {
         let host = StubURLProtocol.register { _, count in
             if count == 1 { throw URLError(.networkConnectionLost) }
             return (204, [:], Data())
@@ -159,7 +159,7 @@ struct ClientTests {
         #expect(StubURLProtocol.requests(for: host).count == 2)
     }
 
-    @Test func transportErrorsAreTyped() async throws {
+    @Test(.needsStubbedWritesOrErrors) func transportErrorsAreTyped() async throws {
         let host = StubURLProtocol.register { _, _ in throw URLError(.notConnectedToInternet) }
         do {
             _ = try await client(host: host, retry: .none).send(Endpoint<EmptyResponse>.get("/x"))
@@ -196,7 +196,7 @@ struct ClientTests {
         #expect(try client(host: host, timeout: 9).makeRequest(for: Endpoint<EmptyResponse>.get("/x")).timeoutInterval == 9)
     }
 
-    @Test func encodesMultipartBodies() async throws {
+    @Test(.needsStubbedWritesOrErrors) func encodesMultipartBodies() async throws {
         let host = StubURLProtocol.register { _, _ in (204, [:], Data()) }
         let form = MultipartFormData(
             fields: [("title", "Lunch")],

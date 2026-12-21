@@ -1,5 +1,6 @@
 import Foundation
 import os
+import Testing
 
 /// Answers requests from a per-host script, so tests run in parallel without sharing stubs.
 final class StubURLProtocol: URLProtocol, @unchecked Sendable {
@@ -87,4 +88,19 @@ final class Recorder<Value: Sendable>: Sendable {
     private let storage = OSAllocatedUnfairLock(initialState: [Value]())
     func append(_ value: Value) { storage.withLock { $0.append(value) } }
     var values: [Value] { storage.withLock { $0 } }
+}
+
+#if os(watchOS)
+private let runsOnWatchOS = true
+#else
+private let runsOnWatchOS = false
+#endif
+
+extension Trait where Self == ConditionTrait {
+    /// Skips a test on watchOS, where `URLSession` hands only GET and HEAD requests to a custom `URLProtocol` and
+    /// retries a failed one on the real network, so ``StubURLProtocol`` cannot answer other methods or stub errors.
+    /// The test still runs on macOS and iOS, which share the code under test.
+    static var needsStubbedWritesOrErrors: Self {
+        .disabled(if: runsOnWatchOS, "watchOS URLSession bypasses URLProtocol for non-GET requests and failed loads")
+    }
 }
