@@ -1,0 +1,15 @@
+included:
+  - Sources
+  - Tests
+disabled_rules:
+  - line_length
+  - file_length
+  - type_body_length
+  - function_body_length
+  - cyclomatic_complexity
+  - identifier_name
+  - nesting
+  - large_tuple
+  - type_name
+  - function_parameter_count
+  - todo
