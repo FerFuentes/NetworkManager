@@ -37,7 +37,12 @@ jobs:
       - name: Test on a watchOS simulator
         run: |
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "watchOS" in k for x in v))')
-          xcodebuild test -scheme NetworkManager -destination "id=$DEVICE" \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -quiet
+          xcodebuild test -scheme NetworkManager -destination "id=$DEVICE" -resultBundlePath watch.xcresult \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -quiet \
+            || { xcrun xcresulttool get test-results tests --path watch.xcresult --compact | python3 -c 'import json,sys
+          def walk(n):
+              if n.get("result")=="Failed" and n.get("nodeType")=="Failure Message": print(n.get("name"))
+              for c in n.get("children",[]): walk(c)
+          [walk(n) for n in json.load(sys.stdin)["testNodes"]]'; exit 1; }
       - name: Build documentation
         run: swift package generate-documentation --target NetworkManager --warnings-as-errors
